@@ -1017,6 +1017,14 @@ struct NotchHomeView: View {
                             cameraPreview
                         }
                     }
+
+                    // No media, calendar, or mirror is claiming the home tab:
+                    // use that quiet moment for the local work context instead
+                    // of leaving the expanded notch blank.
+                    if !shouldShowMusicPlayer && !showCalendar && !mirrorIsVisible {
+                        LocalContextSnapshotView()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
             }
         }
@@ -1063,6 +1071,48 @@ struct NotchHomeView: View {
 
     private var minimalisticOverridePayload: ExtensionNotchExperiencePayload? {
         extensionNotchExperienceManager.minimalisticReplacementPayload()
+    }
+}
+
+/// The calm state shown when the home tab has no media, calendar, or camera
+/// surface to present. It turns the otherwise empty open notch into a small,
+/// local snapshot of the user's active work without competing with playback.
+private struct LocalContextSnapshotView: View {
+    @ObservedObject private var context = LocalContextSnapshot.shared
+
+    var body: some View {
+        if let item = context.item {
+            HStack(spacing: 10) {
+                Image(systemName: item.kind.symbol)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(item.kind.tint)
+                    .frame(width: 24, height: 24)
+                    .background(item.kind.tint.opacity(0.16), in: Circle())
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                    Text(item.detail)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 0)
+
+                Text("AGORA")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .foregroundStyle(item.kind.tint)
+                    .tracking(0.8)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .onAppear {
+                context.refresh()
+            }
+        }
     }
 }
 
