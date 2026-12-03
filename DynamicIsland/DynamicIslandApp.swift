@@ -387,6 +387,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             self.restoreWindowsAfterLock()
             self.adjustWindowPosition(changeAlpha: true)
         }
+        runMorningBriefing()
+    }
+
+    /// Ilha: "Bom dia" falado na primeira vez que o Mac é desbloqueado no dia.
+    /// O script `~/.local/bin/bom-dia` decide sozinho se já rodou hoje; aqui só chamamos.
+    private func runMorningBriefing() {
+        let script = NSHomeDirectory() + "/.local/bin/bom-dia"
+        guard FileManager.default.isExecutableFile(atPath: script) else { return }
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2.5) {
+            let task = Process()
+            task.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+            task.arguments = ["python3", script]
+            task.standardOutput = FileHandle.nullDevice
+            task.standardError = FileHandle.nullDevice
+            try? task.run()
+        }
     }
 
     private func hideWindowsForLock() {
