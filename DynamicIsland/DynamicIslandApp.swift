@@ -39,8 +39,9 @@ struct DynamicNotchApp: App {
         // Skip Sparkle's launch-time update check during UI testing.
         // The AtollUpdaterDelegate overrides the feed URL at runtime
         // based on the user's selected update channel.
+        // Ilha: atualização automática desligada. O Sparkle do Atoll instalaria a versão deles por cima do fork.
         updaterController = SPUStandardUpdaterController(
-            startingUpdater: !AppRuntimeEnvironment.isUITesting,
+            startingUpdater: false,
             updaterDelegate: updaterDelegate, userDriverDelegate: nil)
 
         // Initialize the settings window controller with the updater controller
@@ -52,9 +53,8 @@ struct DynamicNotchApp: App {
             Button("Settings") {
                 SettingsWindowController.shared.showWindow()
             }
-            CheckForUpdatesView(updater: updaterController.updater)
             Divider()
-            Button("Restart Atoll") {
+            Button("Reiniciar Ilha") {
                 guard let bundleIdentifier = Bundle.main.bundleIdentifier else { return }
 
                 let workspace = NSWorkspace.shared
@@ -168,7 +168,41 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        _ = handleIncomingShelfURLs(urls)
+        let comandos = urls.filter { $0.scheme?.lowercased() == "ilha" }
+        comandos.forEach(handleIlhaCommand)
+        _ = handleIncomingShelfURLs(urls.filter { $0.scheme?.lowercased() != "ilha" })
+    }
+
+    /// Comandos da Ilha (Atalhos, scripts, cérebro, Blender, Codex/Claude Code):
+    ///   open -g "ilha://hud?texto=Render%20pronto&icone=checkmark.circle.fill&cor=verde&segundos=3"
+    ///   open -g "ilha://abrir"
+    private func handleIlhaCommand(_ url: URL) {
+        let itens = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        func valor(_ nomes: String...) -> String? {
+            itens.first { nomes.contains($0.name.lowercased()) }?.value
+        }
+        switch (url.host ?? "").lowercased() {
+        case "hud", "aviso":
+            let cores: [String: Color] = ["verde": .green, "green": .green, "vermelho": .red, "red": .red,
+                                          "amarelo": .yellow, "yellow": .yellow, "laranja": .orange, "orange": .orange,
+                                          "azul": .blue, "blue": .blue, "roxo": .purple, "purple": .purple,
+                                          "rosa": .pink, "pink": .pink]
+            let duracao = TimeInterval(valor("segundos", "seconds") ?? "") ?? 2.5
+            coordinator.toggleSneakPeek(
+                status: true,
+                type: .extensionLiveActivity(bundleID: "dev.fecabrall.ilha", activityID: UUID().uuidString),
+                duration: min(max(duracao, 1), 15),
+                icon: valor("icone", "icon") ?? "bell.fill",
+                title: String((valor("texto", "text", "titulo") ?? "Ilha").prefix(60)),
+                subtitle: String((valor("subtitulo", "subtitle") ?? "").prefix(60)),
+                accentColor: cores[(valor("cor", "color") ?? "").lowercased()] ?? .gray
+            )
+        case "abrir", "open":
+            vm.open()
+        default:
+            break
+        }
+        // Use sempre `open -g`: assim o comando não tira o foco do app em que você está.
     }
 
     func application(_ sender: NSApplication, openFile filename: String) -> Bool {

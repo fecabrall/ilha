@@ -1068,7 +1068,7 @@ extension Defaults.Keys {
     /// Multiplier (1×–2×) for the notch open/close and hover animations.
     static let notchAnimationSpeed = Key<Double>("notchAnimationSpeed", default: 1.0)
     static let enableHaptics = Key<Bool>("enableHaptics", default: true)
-    static let openNotchOnHover = Key<Bool>("openNotchOnHover", default: true)
+    static let openNotchOnHover = Key<Bool>("openNotchOnHover", default: false)
 	static let extendHoverArea = Key<Bool>("extendHoverArea", default: false)
     static let externalDisplayStyle = Key<ExternalDisplayStyle>(
         "externalDisplayStyle",
@@ -1105,7 +1105,7 @@ extension Defaults.Keys {
     static let settingsIconInNotch = Key<Bool>("settingsIconInNotch", default: true)
     static let lightingEffect = Key<Bool>("lightingEffect", default: true)
     static let accentColor = Key<Color>("accentColor", default: Color.blue)
-    static let enableShadow = Key<Bool>("enableShadow", default: true)
+    static let enableShadow = Key<Bool>("enableShadow", default: false)
     static let cornerRadiusScaling = Key<Bool>("cornerRadiusScaling", default: true)
     static let useModernCloseAnimation = Key<Bool>("useModernCloseAnimation", default: true)
     static let showNotHumanFace = Key<Bool>("showNotHumanFace", default: false)
@@ -1139,7 +1139,7 @@ extension Defaults.Keys {
     static let gestureSensitivity = Key<CGFloat>("gestureSensitivity", default: 200.0)
     /// Left/right arrow keys seek while the notch is open on the home view.
     static let arrowKeySeekEnabled = Key<Bool>("arrowKeySeekEnabled", default: false)
-    static let enableHorizontalMusicGestures = Key<Bool>("enableHorizontalMusicGestures", default: true)
+    static let enableHorizontalMusicGestures = Key<Bool>("enableHorizontalMusicGestures", default: false)
     static let musicGestureBehavior = Key<MusicSkipBehavior>("musicGestureBehavior", default: .track)
     static let reverseSwipeGestures = Key<Bool>("reverseSwipeGestures", default: false)
     static let reverseScrollGestures = Key<Bool>("reverseScrollGestures", default: false)
@@ -1178,12 +1178,12 @@ extension Defaults.Keys {
     static let cachedLockScreenMediaWidgetPreference = Key<Bool?>("cachedLockScreenMediaWidgetPreference", default: nil)
     static let cachedMusicControlWindowPreference = Key<Bool?>("cachedMusicControlWindowPreference", default: nil)
     // Enable lock screen media widget (shows the standalone panel when screen is locked)
-    static let enableLockScreenMediaWidget = Key<Bool>("enableLockScreenMediaWidget", default: true)
-    static let enableLockScreenWeatherWidget = Key<Bool>("enableLockScreenWeatherWidget", default: true)
-    static let enableLockScreenFocusWidget = Key<Bool>("enableLockScreenFocusWidget", default: true)
+    static let enableLockScreenMediaWidget = Key<Bool>("enableLockScreenMediaWidget", default: false)
+    static let enableLockScreenWeatherWidget = Key<Bool>("enableLockScreenWeatherWidget", default: false)
+    static let enableLockScreenFocusWidget = Key<Bool>("enableLockScreenFocusWidget", default: false)
     static let siriResponsivenessMode = Key<SiriResponsivenessMode>("siriResponsivenessMode", default: .automatic)
-    static let enableLockScreenReminderWidget = Key<Bool>("enableLockScreenReminderWidget", default: true)
-    static let enableLockScreenTimerWidget = Key<Bool>("enableLockScreenTimerWidget", default: true)
+    static let enableLockScreenReminderWidget = Key<Bool>("enableLockScreenReminderWidget", default: false)
+    static let enableLockScreenTimerWidget = Key<Bool>("enableLockScreenTimerWidget", default: false)
     static let lockScreenWeatherRefreshInterval = Key<TimeInterval>("lockScreenWeatherRefreshInterval", default: 30 * 60)
     static let lockScreenWeatherShowsLocation = Key<Bool>("lockScreenWeatherShowsLocation", default: true)
     static let lockScreenWeatherShowsSunrise = Key<Bool>("lockScreenWeatherShowsSunrise", default: true)
@@ -1382,17 +1382,17 @@ extension Defaults.Keys {
     static let enableLLMUsageFeature = Key<Bool>("enableLLMUsageFeature", default: false)
     static let enableUsageRemainingDisplay = Key<Bool>("enableUsageRemainingDisplay", default: false)
     static let enableClaudeProvider = Key<Bool>("enableClaudeProvider", default: true)
-    static let enableCodexProvider = Key<Bool>("enableCodexProvider", default: true)
+    static let enableCodexProvider = Key<Bool>("enableCodexProvider", default: false)
     static let enableCopilotProvider = Key<Bool>("enableCopilotProvider", default: false)
     static let copilotHost = Key<String>("copilotHost", default: "github.com")
-    static let enableCursorProvider = Key<Bool>("enableCursorProvider", default: true)
-    static let enableAntigravityProvider = Key<Bool>("enableAntigravityProvider", default: true)
+    static let enableCursorProvider = Key<Bool>("enableCursorProvider", default: false)
+    static let enableAntigravityProvider = Key<Bool>("enableAntigravityProvider", default: false)
     static let enableNewAPIProvider = Key<Bool>("enableNewAPIProvider", default: false)
     static let enableOpenRouterProvider = Key<Bool>("enableOpenRouterProvider", default: false)
     static let enableDeepSeekProvider = Key<Bool>("enableDeepSeekProvider", default: false)
     static let openRouterUsageAnalytics = Key<Bool>("openRouterUsageAnalytics", default: false)
     static let newAPIAccounts = Key<[NewAPIAccount]>("newAPIAccounts", default: [])
-    static let autoStartStatsMonitoring = Key<Bool>("autoStartStatsMonitoring", default: true)
+    static let autoStartStatsMonitoring = Key<Bool>("autoStartStatsMonitoring", default: false)
     static let statsStopWhenNotchCloses = Key<Bool>("statsStopWhenNotchCloses", default: true)
     static let statsUpdateInterval = Key<Double>("statsUpdateInterval", default: 1.0)
     static let showCpuGraph = Key<Bool>("showCpuGraph", default: true)
@@ -1455,25 +1455,25 @@ extension Defaults.Keys {
     static let perAppVolumeLevels = Key<[String: Double]>("perAppVolumeLevels", default: [:])
     static let perAppVolumeMuted = Key<Set<String>>("perAppVolumeMuted", default: [])
     // MARK: Caffeinate Feature
-    static let enableCaffeinate = Key<Bool>("enableCaffeinate", default: true)
+    static let enableCaffeinate = Key<Bool>("enableCaffeinate", default: false)
     static let showCaffeinateIcon = Key<Bool>("showCaffeinateIcon", default: true)
     static let caffeinateDefaultDuration = Key<CaffeinateDuration>("caffeinateDefaultDuration", default: .indefinite)
     static let caffeinateKeepsDisplayAwake = Key<Bool>("caffeinateKeepsDisplayAwake", default: true)
 
     // MARK: ColorPicker Feature
-    static let enableColorPickerFeature = Key<Bool>("enableColorPickerFeature", default: true)
+    static let enableColorPickerFeature = Key<Bool>("enableColorPickerFeature", default: false)
     static let showColorFormats = Key<Bool>("showColorFormats", default: true)
     static let colorPickerDisplayMode = Key<ColorPickerDisplayMode>("colorPickerDisplayMode", default: .panel)
     static let colorHistorySize = Key<Int>("colorHistorySize", default: 10)
     static let showColorPickerIcon = Key<Bool>("showColorPickerIcon", default: true)
     
     // MARK: Clipboard Feature
-    static let enableClipboardManager = Key<Bool>("enableClipboardManager", default: true)
+    static let enableClipboardManager = Key<Bool>("enableClipboardManager", default: false)
     static let clipboardHistorySize = Key<Int>("clipboardHistorySize", default: 3)
     /// Whether clipboard history is written to disk and restored on launch.
     /// Off keeps it in memory for the session only — nothing survives a quit.
     /// Defaults to true so existing installs keep the behaviour they have.
-    static let persistClipboardHistory = Key<Bool>("persistClipboardHistory", default: true)
+    static let persistClipboardHistory = Key<Bool>("persistClipboardHistory", default: false)
     static let showClipboardIcon = Key<Bool>("showClipboardIcon", default: true)
     static let clipboardDisplayMode = Key<ClipboardDisplayMode>("clipboardDisplayMode", default: .panel)
     /// Panel mode opens next to the mouse pointer and closes on a click
@@ -1488,7 +1488,7 @@ extension Defaults.Keys {
     static let showKeyboardCleaningIcon = Key<Bool>("showKeyboardCleaningIcon", default: false)
 
     // MARK: Screen Assistant Feature
-    static let enableScreenAssistant = Key<Bool>("enableScreenAssistant", default: true)
+    static let enableScreenAssistant = Key<Bool>("enableScreenAssistant", default: false)
     // The provider API keys live in the Keychain (see KeychainAIKeyStore);
     // these four keys remain only for the one-time migration of older builds.
     static let geminiApiKey = Key<String>("geminiApiKey", default: "")
@@ -1505,7 +1505,7 @@ extension Defaults.Keys {
     static let openaiCustomModelID = Key<String>("openaiCustomModelID", default: "")
 
     // MARK: Third-Party Extensions
-    static let enableThirdPartyExtensions = Key<Bool>("enableThirdPartyExtensions", default: true)
+    static let enableThirdPartyExtensions = Key<Bool>("enableThirdPartyExtensions", default: false)
     static let enableExtensionLiveActivities = Key<Bool>("enableExtensionLiveActivities", default: true)
     static let enableExtensionLockScreenWidgets = Key<Bool>("enableExtensionLockScreenWidgets", default: true)
     static let enableExtensionNotchExperiences = Key<Bool>("enableExtensionNotchExperiences", default: true)
@@ -1592,7 +1592,7 @@ extension Defaults.Keys {
     static let osdIconColorStyle = Key<OSDIconColorStyle>("osdIconColorStyle", default: .white)
     
     // MARK: Screen Recording Detection Feature
-    static let enableScreenRecordingDetection = Key<Bool>("enableScreenRecordingDetection", default: true)
+    static let enableScreenRecordingDetection = Key<Bool>("enableScreenRecordingDetection", default: false)
     static let showRecordingIndicator = Key<Bool>("showRecordingIndicator", default: true)
     static let recordingHoverStyle = Key<RecordingHoverStyle>("recordingHoverStyle", default: .default)
     static let recordingControlMode = Key<RecordingControlMode>("recordingControlMode", default: .withStopButton)
@@ -1600,23 +1600,23 @@ extension Defaults.Keys {
     // static let enableScreenRecordingPolling = Key<Bool>("enableScreenRecordingPolling", default: false)
 
     // MARK: Focus / Do Not Disturb Detection
-    static let enableDoNotDisturbDetection = Key<Bool>("enableDoNotDisturbDetection", default: true)
+    static let enableDoNotDisturbDetection = Key<Bool>("enableDoNotDisturbDetection", default: false)
     static let focusMonitoringMode = Key<FocusMonitoringMode>("focusMonitoringMode", default: .withoutDevTools)
     static let showDoNotDisturbIndicator = Key<Bool>("showDoNotDisturbIndicator", default: true)
     static let showDoNotDisturbLabel = Key<Bool>("showDoNotDisturbLabel", default: true)
     static let focusIndicatorNonPersistent = Key<Bool>("focusIndicatorNonPersistent", default: false)
     
     // MARK: Privacy Indicators (Camera & Microphone Detection)
-    static let enableCameraDetection = Key<Bool>("enableCameraDetection", default: true)
-    static let enableMicrophoneDetection = Key<Bool>("enableMicrophoneDetection", default: true)
+    static let enableCameraDetection = Key<Bool>("enableCameraDetection", default: false)
+    static let enableMicrophoneDetection = Key<Bool>("enableMicrophoneDetection", default: false)
     
     // MARK: Lock Screen Features
-    static let enableLockScreenLiveActivity = Key<Bool>("enableLockScreenLiveActivity", default: true)
+    static let enableLockScreenLiveActivity = Key<Bool>("enableLockScreenLiveActivity", default: false)
     static let lockScreenLiveActivityIconStyle = Key<LockScreenLiveActivityIconStyle>("lockScreenLiveActivityIconStyle", default: .lock)
     static let enableLockSounds = Key<Bool>("enableLockSounds", default: true)
     
     // MARK: Caps Lock Indicator
-    static let enableCapsLockIndicator = Key<Bool>("enableCapsLockIndicator", default: true)
+    static let enableCapsLockIndicator = Key<Bool>("enableCapsLockIndicator", default: false)
     static let capsLockIndicatorUseGreenColor = Key<Bool>("capsLockIndicatorUseGreenColor", default: false) // Legacy toggle
     static let capsLockIndicatorTintMode = Key<CapsLockIndicatorTintMode>("capsLockIndicatorTintMode", default: .white)
     static let didMigrateCapsLockTintMode = Key<Bool>("didMigrateCapsLockTintMode", default: false)
