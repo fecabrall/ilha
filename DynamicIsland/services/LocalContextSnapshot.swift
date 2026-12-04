@@ -16,7 +16,10 @@ import SwiftUI
 /// The bridge deliberately consumes the same generated `projetos.json` file
 /// as the Projetos desktop widget rather than opening repositories itself. It
 /// also only reports a recent arrival from the two iCloud INBOX locations used
-/// by the iPhone Shortcuts. Nothing is written, moved, uploaded, or indexed.
+/// by the iPhone Shortcuts. When Calendar access was already granted elsewhere
+/// in the app, it can surface only the timing of an imminent event — never its
+/// title, location, notes, or attendees. Nothing is written, moved, uploaded,
+/// or indexed.
 @MainActor
 final class LocalContextSnapshot: ObservableObject {
     static let shared = LocalContextSnapshot()
@@ -24,12 +27,14 @@ final class LocalContextSnapshot: ObservableObject {
     enum Kind {
         case inbox
         case attention
+        case calendar
         case clear
 
         var symbol: String {
             switch self {
             case .inbox: "tray.and.arrow.down.fill"
             case .attention: "hammer.fill"
+            case .calendar: "calendar.badge.clock"
             case .clear: "checkmark.circle.fill"
             }
         }
@@ -38,6 +43,7 @@ final class LocalContextSnapshot: ObservableObject {
             switch self {
             case .inbox: .cyan
             case .attention: .orange
+            case .calendar: .indigo
             case .clear: .green
             }
         }
@@ -53,7 +59,9 @@ final class LocalContextSnapshot: ObservableObject {
 
     private let refreshInterval: TimeInterval = 45
     private let inboxFreshness: TimeInterval = 2 * 60 * 60
+    private let calendarFreshness: TimeInterval = 30 * 60
     private var refreshTimer: Timer?
+    private var calendarRefreshTask: Task<Void, Never>?
 
     private init() {
         refresh()
@@ -66,11 +74,36 @@ final class LocalContextSnapshot: ObservableObject {
 
     deinit {
         refreshTimer?.invalidate()
+        calendarRefreshTask?.cancel()
     }
 
     func refresh() {
+        publishCurrentItem()
+
+        // `updateLockScreenEvents` reads only when EventKit access has already
+        // been granted. It never asks for permission, so opening the notch
+        // cannot trigger a surprise privacy prompt.
+        calendarRefreshTask?.cancel()
+        calendarRefreshTask = Task { [weak self] in
+            await CalendarManager.shared.updateLockScreenEvents()
+            guard !Task.isCancelled else { return }
+            self?.publishCurrentItem()
+        }
+    }
+
+    private func publishCurrentItem() {
         if let inboxItem = recentInboxItem() {
             item = inboxItem
+            return
+        }
+
+        if let projectAttention = projectItem(includeClearState: false) {
+            item = projectAttention
+            return
+        }
+
+        if let calendarItem = calendarItem() {
+            item = calendarItem
             return
         }
 
@@ -105,7 +138,34 @@ final class LocalContextSnapshot: ObservableObject {
         )
     }
 
-    private func projectItem() -> Item? {
+    private func calendarItem() -> Item? {
+        let now = Date()
+        let candidate = CalendarManager.shared.lockScreenEvents
+            .filter { !$0.isAllDay && $0.type.isEvent && $0.end > now }
+            .sorted { $0.start < $1.start }
+            .first
+
+        guard let event = candidate else { return nil }
+
+        if event.start <= now {
+            return Item(
+                kind: .calendar,
+                title: "Compromisso em curso",
+                detail: "Termina \(Self.timeText(for: event.end))"
+            )
+        }
+
+        let interval = event.start.timeIntervalSince(now)
+        guard interval <= calendarFreshness else { return nil }
+        let minutes = max(1, Int((interval / 60).rounded(.up)))
+        return Item(
+            kind: .calendar,
+            title: "Próximo compromisso",
+            detail: "Começa em \(minutes) min"
+        )
+    }
+
+    private func projectItem(includeClearState: Bool = true) -> Item? {
         guard let url = projectSnapshotURL(),
               let data = try? Data(contentsOf: url),
               let snapshot = try? JSONDecoder().decode(ProjectSnapshot.self, from: data)
@@ -132,7 +192,7 @@ final class LocalContextSnapshot: ObservableObject {
         }
 
         let count = snapshot.projetos.count
-        guard count > 0 else { return nil }
+        guard includeClearState, count > 0 else { return nil }
         return Item(
             kind: .clear,
             title: "Projetos em dia",
@@ -163,6 +223,10 @@ final class LocalContextSnapshot: ObservableObject {
             .filter { $0.lastPathComponent.hasSuffix(".dev.fecabrall.projetos") }
             .map { $0.appendingPathComponent("projetos.json") }
             .first(where: { FileManager.default.fileExists(atPath: $0.path) })
+    }
+
+    private static func timeText(for date: Date) -> String {
+        date.formatted(date: .omitted, time: .shortened)
     }
 }
 
