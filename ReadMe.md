@@ -19,6 +19,30 @@
 
 Atoll turns the MacBook notch into a quiet, native surface for media, live activities, timers, and system HUDs. It stays out of the way until you reach for it.
 
+> [!NOTE]
+> **Felipe Cabral's local-workflow edition.** This repository is a GPL-3.0
+> fork of [Atoll](https://github.com/Ebullioscopic/Atoll), maintained as a
+> macOS integration project rather than presented as the upstream app. The
+> upstream credits, license, and notices below remain intact.
+
+## What this fork adds
+
+- **Local Context Snapshot v2:** a read-only work signal for the notch that
+  combines the two iPhone INBOX folders, the local Projetos snapshot, and only
+  the timing of an imminent Calendar event. It has explicit attention / next /
+  clear states, source-health metadata, and a short expiry; it never reads
+  event titles, moves files, or uploads data.
+- **Cérebro hand-off:** new files arriving through Downloads or an iPhone INBOX
+  can be indexed locally and surfaced as a non-disruptive Island notification.
+- **Safer system HUD path:** custom volume, display-brightness, and keyboard
+  backlight feedback is driven by Accessibility key interception when granted.
+  The fork deliberately does not stop, signal, or restart private macOS HUD
+  processes; native feedback remains the fallback when the app cannot own a
+  key.
+
+See [the Context Snapshot contract](docs/CONTEXT_SNAPSHOT.md) for the data
+boundary and lifecycle.
+
 <table>
   <tr>
     <td width="50%"><img src=".github/assets/readme/live-activity.png" alt="Timer live activity in the closed notch"><p align="center"><sub>Live activities, right in the closed notch</sub></p></td>
@@ -38,13 +62,16 @@ Download the latest DMG from [Releases](https://github.com/Ebullioscopic/Atoll/r
 
 macOS 14.6 or later. Designed for MacBooks with a notch; external displays are supported.
 
-## Build from source
+## Build this fork from source
 
 ```sh
-git clone https://github.com/Ebullioscopic/Atoll.git && cd Atoll
+git clone https://github.com/fecabrall/ilha.git && cd ilha
+git checkout ilha
 open DynamicIsland.xcodeproj   # Xcode 16 or later
 # Select the DynamicIsland scheme and run
 ```
+
+For an official upstream release, use [Atoll's releases](https://github.com/Ebullioscopic/Atoll/releases/latest).
 
 ## Extensions
 
