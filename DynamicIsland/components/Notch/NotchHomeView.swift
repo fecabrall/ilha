@@ -1101,16 +1101,26 @@ private struct LocalContextSnapshotView: View {
 
                 Spacer(minLength: 0)
 
-                Text("AGORA")
+                Text(context.snapshot?.state.label ?? "AGORA")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(item.kind.tint)
                     .tracking(0.8)
+
+                if item.action != nil {
+                    Image(systemName: "arrow.up.forward.app")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .onAppear {
                 context.refresh()
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                context.performAction(for: item)
             }
         }
     }

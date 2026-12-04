@@ -8,6 +8,8 @@
  * (at your option) any later version.
  */
 
+import AppKit
+import EventKit
 import Foundation
 import SwiftUI
 
@@ -23,6 +25,42 @@ import SwiftUI
 @MainActor
 final class LocalContextSnapshot: ObservableObject {
     static let shared = LocalContextSnapshot()
+
+    /// The three deliberately small states the work surface can communicate.
+    /// Keeping this separate from the visual `Kind` lets callers reason about
+    /// urgency without parsing a title intended for a person.
+    enum State {
+        case attention
+        case next
+        case clear
+
+        var label: String {
+            switch self {
+            case .attention: "AGORA"
+            case .next: "EM BREVE"
+            case .clear: "EM DIA"
+            }
+        }
+    }
+
+    enum Source: String, CaseIterable {
+        case inbox
+        case projects
+        case calendar
+    }
+
+    enum SourceHealth {
+        case ready
+        case stale
+        case unavailable
+        case unknown
+    }
+
+    struct SourceStatus {
+        let source: Source
+        let health: SourceHealth
+        let updatedAt: Date?
+    }
 
     enum Kind {
         case inbox
@@ -53,9 +91,32 @@ final class LocalContextSnapshot: ObservableObject {
         let kind: Kind
         let title: String
         let detail: String
+        let action: Action?
     }
 
-    @Published private(set) var item: Item?
+    enum Action {
+        /// Opens the containing INBOX in Finder. The app never moves the item.
+        case revealInbox(URL)
+    }
+
+    /// Versioned in-memory contract for the Island and future local clients.
+    /// It expires on the same cadence as the refresh timer, so no surface has
+    /// permission to treat an old work signal as current context.
+    struct Snapshot {
+        static let version = 2
+
+        let version: Int
+        let state: State
+        let item: Item?
+        let sources: [SourceStatus]
+        let refreshedAt: Date
+        let expiresAt: Date
+    }
+
+    @Published private(set) var snapshot: Snapshot?
+
+    /// Compatibility convenience for the existing notch view.
+    var item: Item? { snapshot?.item }
 
     private let refreshInterval: TimeInterval = 45
     private let inboxFreshness: TimeInterval = 2 * 60 * 60
@@ -91,23 +152,46 @@ final class LocalContextSnapshot: ObservableObject {
         }
     }
 
+    func performAction(for item: Item) {
+        guard let action = item.action else { return }
+        switch action {
+        case .revealInbox(let inbox):
+            guard FileManager.default.fileExists(atPath: inbox.path) else { return }
+            NSWorkspace.shared.open(inbox)
+        }
+    }
+
     private func publishCurrentItem() {
+        let now = Date()
+        let sourceStatus = currentSourceStatus(now: now)
+
         if let inboxItem = recentInboxItem() {
-            item = inboxItem
+            publish(inboxItem, state: .attention, sources: sourceStatus, now: now)
             return
         }
 
         if let projectAttention = projectItem(includeClearState: false) {
-            item = projectAttention
+            publish(projectAttention, state: .attention, sources: sourceStatus, now: now)
             return
         }
 
         if let calendarItem = calendarItem() {
-            item = calendarItem
+            publish(calendarItem, state: .next, sources: sourceStatus, now: now)
             return
         }
 
-        item = projectItem()
+        publish(projectItem(), state: .clear, sources: sourceStatus, now: now)
+    }
+
+    private func publish(_ item: Item?, state: State, sources: [SourceStatus], now: Date) {
+        snapshot = Snapshot(
+            version: Snapshot.version,
+            state: state,
+            item: item,
+            sources: sources,
+            refreshedAt: now,
+            expiresAt: now.addingTimeInterval(refreshInterval)
+        )
     }
 
     private func recentInboxItem() -> Item? {
@@ -134,7 +218,8 @@ final class LocalContextSnapshot: ObservableObject {
         return Item(
             kind: .inbox,
             title: "Chegou do iPhone",
-            detail: url.deletingPathExtension().lastPathComponent
+            detail: url.deletingPathExtension().lastPathComponent,
+            action: .revealInbox(url.deletingLastPathComponent())
         )
     }
 
@@ -151,7 +236,8 @@ final class LocalContextSnapshot: ObservableObject {
             return Item(
                 kind: .calendar,
                 title: "Compromisso em curso",
-                detail: "Termina \(Self.timeText(for: event.end))"
+                detail: "Termina \(Self.timeText(for: event.end))",
+                action: nil
             )
         }
 
@@ -161,7 +247,8 @@ final class LocalContextSnapshot: ObservableObject {
         return Item(
             kind: .calendar,
             title: "Próximo compromisso",
-            detail: "Começa em \(minutes) min"
+            detail: "Começa em \(minutes) min",
+            action: nil
         )
     }
 
@@ -177,7 +264,8 @@ final class LocalContextSnapshot: ObservableObject {
             return Item(
                 kind: .attention,
                 title: changed.nome,
-                detail: "\(count) \(noun) para revisar"
+                detail: "\(count) \(noun) para revisar",
+                action: nil
             )
         }
 
@@ -187,7 +275,8 @@ final class LocalContextSnapshot: ObservableObject {
             return Item(
                 kind: .attention,
                 title: pendingPush.nome,
-                detail: "\(count) \(noun) para enviar"
+                detail: "\(count) \(noun) para enviar",
+                action: nil
             )
         }
 
@@ -196,8 +285,48 @@ final class LocalContextSnapshot: ObservableObject {
         return Item(
             kind: .clear,
             title: "Projetos em dia",
-            detail: "\(count) \(count == 1 ? "projeto acompanhado" : "projetos acompanhados")"
+            detail: "\(count) \(count == 1 ? "projeto acompanhado" : "projetos acompanhados")",
+            action: nil
         )
+    }
+
+    private func currentSourceStatus(now: Date) -> [SourceStatus] {
+        [inboxSourceStatus(), projectSourceStatus(now: now), calendarSourceStatus()]
+    }
+
+    private func inboxSourceStatus() -> SourceStatus {
+        let available = inboxURLs.contains { FileManager.default.fileExists(atPath: $0.path) }
+        return SourceStatus(source: .inbox, health: available ? .ready : .unavailable, updatedAt: nil)
+    }
+
+    private func projectSourceStatus(now: Date) -> SourceStatus {
+        guard let url = projectSnapshotURL(),
+              let values = try? url.resourceValues(forKeys: [.contentModificationDateKey]),
+              let modified = values.contentModificationDate
+        else {
+            return SourceStatus(source: .projects, health: .unavailable, updatedAt: nil)
+        }
+
+        // The Projetos agent refreshes every ten minutes. Beyond eleven, the
+        // Island may still show the data but exposes it as stale to clients.
+        let health: SourceHealth = now.timeIntervalSince(modified) <= 11 * 60 ? .ready : .stale
+        return SourceStatus(source: .projects, health: health, updatedAt: modified)
+    }
+
+    private func calendarSourceStatus() -> SourceStatus {
+        let status = CalendarManager.shared.calendarAuthorizationStatus
+        let health: SourceHealth
+        switch status {
+        case .authorized, .fullAccess:
+            health = .ready
+        case .denied, .restricted, .writeOnly:
+            health = .unavailable
+        case .notDetermined:
+            health = .unknown
+        @unknown default:
+            health = .unknown
+        }
+        return SourceStatus(source: .calendar, health: health, updatedAt: nil)
     }
 
     private var inboxURLs: [URL] {
