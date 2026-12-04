@@ -813,6 +813,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Defaults.Keys.migrateThirdPartyDDCIntegration()
         Defaults.Keys.migrateAIProviderKeysToKeychain()
         Defaults.Keys.migrateClipboardShortcutToV()
+        applyPersonalHoverDefaultsIfNeeded()
 
         Defaults.publisher(.enableThirdPartyDDCIntegration, options: [])
             .receive(on: DispatchQueue.main)
@@ -1243,6 +1244,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let timerWidgetManager = LockScreenTimerWidgetManager.shared
         timerWidgetManager.handleLockStateChange(isLocked: LockScreenManager.shared.currentLockStatus)
 
+    }
+
+    /// This personal fork should be discoverable on first use.  Persist the
+    /// choice once so the user remains free to turn either behavior off later.
+    private func applyPersonalHoverDefaultsIfNeeded() {
+        guard !Defaults[.didEnablePersonalHoverDefaults] else { return }
+        Defaults[.openNotchOnHover] = true
+        Defaults[.extendHoverArea] = true
+        Defaults[.didEnablePersonalHoverDefaults] = true
     }
 
     private func installTopMenuItemsIfNeeded() {

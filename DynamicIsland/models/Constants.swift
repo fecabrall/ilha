@@ -1062,14 +1062,18 @@ extension Defaults.Keys {
     static let hideDynamicIslandFromScreenCapture = Key<Bool>("hideDynamicIslandFromScreenCapture", default: false)
     /// Build number for which Atoll last showed the Accessibility prompt without the user asking.
     static let didAutoPromptAccessibilityForBuild = Key<String?>("didAutoPromptAccessibilityForBuild", default: nil)
+    /// Marks the one-time onboarding migration for this personal Ilha build.
+    static let didEnablePersonalHoverDefaults = Key<Bool>("didEnablePersonalHoverDefaults", default: false)
     
         // MARK: Behavior
     static let minimumHoverDuration = Key<TimeInterval>("minimumHoverDuration", default: 0.3)
     /// Multiplier (1×–2×) for the notch open/close and hover animations.
     static let notchAnimationSpeed = Key<Double>("notchAnimationSpeed", default: 1.0)
     static let enableHaptics = Key<Bool>("enableHaptics", default: true)
-    static let openNotchOnHover = Key<Bool>("openNotchOnHover", default: false)
-	static let extendHoverArea = Key<Bool>("extendHoverArea", default: false)
+    /// Personal fork default: the Island is discoverable without a click.
+    /// Users can still turn this off in Settings when they prefer gestures only.
+    static let openNotchOnHover = Key<Bool>("openNotchOnHover", default: true)
+    static let extendHoverArea = Key<Bool>("extendHoverArea", default: true)
     static let externalDisplayStyle = Key<ExternalDisplayStyle>(
         "externalDisplayStyle",
         default: .notch
